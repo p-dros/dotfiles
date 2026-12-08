@@ -330,18 +330,21 @@ gwa() {
   cd -- "$target"
 }
 
-# fuzzy-pick a worktree and cd into it: lists every repository that owns a worktree under
-# $_WORKTREES (plus the current one), each as its root checkout followed by its worktrees
+# fuzzy-pick a worktree and cd into it: inside a repository (root checkout or worktree) lists only
+# that repository; otherwise lists every repository that owns a worktree under $_WORKTREES,
+# each as its root checkout followed by its worktrees
 gwc() {
   local wt common_dir repo_root selected
   local -aU repo_roots
 
-  common_dir=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) &&
+  if common_dir=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
     repo_roots+=("${common_dir:h}")
-  for wt in "$_WORKTREES"/*(N/); do
-    common_dir=$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) &&
-      repo_roots+=("${common_dir:h}")
-  done
+  else
+    for wt in "$_WORKTREES"/*(N/); do
+      common_dir=$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) &&
+        repo_roots+=("${common_dir:h}")
+    done
+  fi
 
   selected=$(
     for repo_root in "${repo_roots[@]}"; do
@@ -375,13 +378,20 @@ gwc() {
 }
 
 # fuzzy-pick (multi-select with tab) worktrees under $_WORKTREES, remove them,
-# then optionally force-delete their branches
+# then optionally force-delete their branches; inside a repository (root checkout or worktree)
+# only that repository's worktrees are listed
 gwr() {
   local -a selected branches
-  local line wt branch repo_root entry prev_pwd
+  local line wt branch repo_root entry prev_pwd current_common_dir
+
+  current_common_dir=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 
   selected=(${(f)"$(
     for wt in "$_WORKTREES"/*(N/); do
+      if [[ -n "$current_common_dir" ]]; then
+        [[ "$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" == "$current_common_dir" ]] ||
+          continue
+      fi
       print -r -- "${wt:t}"$'\t'"$(git -C "$wt" branch --show-current 2>/dev/null)"
     done |
       fzf --multi \
