@@ -137,10 +137,10 @@ alias ls='eza'
 alias g='git'
 alias gp='git push'
 
-#============== UTILITY COMMANDS ==============
+#============== GIT ==============
 
 # fuzzy-pick a Git repository under $_REPOS and change into it
-crepo() {
+cdrepo() {
   local repo git_metadata
 
   repo=$(
@@ -159,14 +159,14 @@ crepo() {
 }
 
 # Open the repository picker with Ctrl+Q.
-crepo-widget() {
-  crepo
+cdrepo-widget() {
+  cdrepo
   zle reset-prompt
 }
-zle -N crepo-widget
+zle -N cdrepo-widget
 
 for keymap in emacs viins vicmd; do
-  bindkey -M "$keymap" '^Q' crepo-widget
+  bindkey -M "$keymap" '^Q' cdrepo-widget
 done
 unset keymap
 
@@ -179,7 +179,7 @@ gco() {
 }
 
 # fuzzy-pick (multi-select with tab) one or more branches and force-delete them
-grb() {
+gbd() {
   git branch |
     fzf -m --header='Select local branch(es) to delete' |
     cut -c 3- |
@@ -187,7 +187,7 @@ grb() {
 }
 
 # fuzzy-pick a branch and copy its name to the clipboard (newline stripped)
-gcb() {
+gbc() {
   git branch |
     fzf --header='Pick branch to copy to clipboard' |
     cut -c 3- |
